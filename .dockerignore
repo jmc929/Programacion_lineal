@@ -12,6 +12,14 @@ venv
 .venv
 env
 
+# Local environment and credentials
+**/.env
+**/.env.*
+**/credentials.json
+**/*credentials*.json
+**/*.pem
+**/*.key
+
 # Node
 **/node_modules
 **/dist
