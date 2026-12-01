@@ -6,3 +6,4 @@ export { StandardFormCard } from './StandardFormCard';
 export { GraphicalMethod } from './GraphicalMethod';
 export { SensitivityAnalysis } from './SensitivityAnalysis';
 export { MethodComparison } from './MethodComparison';
+export { NaturalLanguageInput } from './NaturalLanguageInput';

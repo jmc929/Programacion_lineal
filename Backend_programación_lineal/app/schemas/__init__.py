@@ -1,3 +1,4 @@
+from .formulation import FormulationConstraint, FormulationRequest, FormulationResponse
 from .problem import ConstraintRequest, ProblemRequest
 from .solution import (
     BigMCostResponse,
@@ -45,4 +46,7 @@ __all__ = [
     "SpecialCasesResponse",
     "StandardFormConstraintResponse",
     "StandardFormResponse",
+    "FormulationConstraint",
+    "FormulationRequest",
+    "FormulationResponse",
 ]

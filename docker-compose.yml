@@ -9,3 +9,7 @@ services:
     restart: unless-stopped
     environment:
       - PYTHONUNBUFFERED=1
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - FORMULATION_RATE_LIMIT_RPM=${FORMULATION_RATE_LIMIT_RPM:-12}
+      - FORMULATION_RATE_LIMIT_RPD=${FORMULATION_RATE_LIMIT_RPD:-450}

@@ -1,7 +1,9 @@
 import os
 from fastapi import FastAPI
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api import router
@@ -25,6 +27,16 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+
+@app.exception_handler(RequestValidationError)
+async def formulation_validation_error_handler(request, exc):
+    if request.url.path == "/api/formulate":
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "La solicitud de formulación no es válida."},
+        )
+    return await request_validation_exception_handler(request, exc)
 
 # Servir el frontend estático compilado en producción (un solo contenedor)
 static_dir = os.path.abspath(

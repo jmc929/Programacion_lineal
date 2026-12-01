@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card, Button, Alert } from '../components/common';
 import {
   ObjectiveInput,
@@ -9,11 +9,14 @@ import {
   GraphicalMethod,
   SensitivityAnalysis,
   MethodComparison,
+  NaturalLanguageInput,
 } from '../components/solver';
 import {
   solveLinearProblem,
   compareLinearMethods,
   exportSolutionPdf,
+  formulateProblem,
+  formulationToFormState,
 } from '../services/api';
 import { validateRationalInput } from '../utils/formatters';
 import {
@@ -25,6 +28,9 @@ import {
 
 export function SolverPage() {
   const fileInputRef = useRef(null);
+  const requestIdRef = useRef(0);
+  const formulationAbortRef = useRef(null);
+  const applyingFormulationRef = useRef(false);
 
   const [variableCountInput, setVariableCountInput] = useState('2');
   const [variableCount, setVariableCount] = useState(2);
@@ -77,6 +83,83 @@ export function SolverPage() {
   const [comparisonData, setComparisonData] = useState(null);
   const [lastPayload, setLastPayload] = useState(null);
   const [activeTab, setActiveTab] = useState('steps');
+  const [formulationLoading, setFormulationLoading] = useState(false);
+  const [formulationResponse, setFormulationResponse] = useState(null);
+  const [formulationError, setFormulationError] = useState(null);
+
+  const invalidateFormulationRequest = () => {
+    requestIdRef.current += 1;
+    formulationAbortRef.current?.abort();
+    formulationAbortRef.current = null;
+    setFormulationLoading(false);
+  };
+
+  useEffect(() => () => {
+    requestIdRef.current += 1;
+    formulationAbortRef.current?.abort();
+  }, []);
+
+  // Cualquier edición del modelo invalida una formulación que aún esté pendiente.
+  useEffect(() => {
+    if (applyingFormulationRef.current) {
+      applyingFormulationRef.current = false;
+      return;
+    }
+
+    if (formulationAbortRef.current) {
+      invalidateFormulationRequest();
+    }
+  }, [
+    variableCountInput,
+    variableCount,
+    direction,
+    objectiveTerms,
+    constraints
+  ]);
+
+  const invalidateResults = () => {
+    setResult(null);
+    setComparisonData(null);
+    setLastPayload(null);
+    setActiveTab('steps');
+  };
+
+  const handleFormulate = async (text) => {
+    invalidateFormulationRequest();
+    const requestId = requestIdRef.current;
+    const controller = new AbortController();
+    formulationAbortRef.current = controller;
+    setFormulationLoading(true);
+    setFormulationResponse(null);
+    setFormulationError(null);
+    try {
+      const response = await formulateProblem(text, { signal: controller.signal });
+      if (requestId !== requestIdRef.current || response.status !== 'success') {
+        if (requestId === requestIdRef.current) setFormulationResponse(response);
+        return;
+      }
+      const next = formulationToFormState(response);
+      if (!next || next.variableCount < 1 || next.variableCount > 50) {
+        throw new Error('La formulación recibida tiene dimensiones inválidas.');
+      }
+      applyingFormulationRef.current = true;
+      setVariableCount(next.variableCount);
+      setVariableCountInput(String(next.variableCount));
+      setDirection(next.direction);
+      setObjectiveTerms(next.objectiveTerms);
+      setConstraints(next.constraints.length ? next.constraints : [{ terms: [{ varIndex: 0, coefficient: '0' }], sense: '<=', rhs: '0' }]);
+      setInvalidFields({});
+      invalidateResults();
+      setFormulationResponse(response);
+    } catch (err) {
+      if (requestId === requestIdRef.current && err?.code !== 'aborted') setFormulationError(err);
+    } finally {
+      if (requestId === requestIdRef.current) {
+        formulationAbortRef.current = null;
+        setFormulationLoading(false);
+      }
+    }
+  };
 
   // --- Manejo de variables ---
   const applyNewVariableCount = (newCount) => {
@@ -337,6 +420,7 @@ export function SolverPage() {
 
   // --- Cargar Ejemplo ---
   const handleLoadExample = (exampleId) => {
+    invalidateFormulationRequest();
     const example = EXAMPLE_PROBLEMS.find((ex) => ex.id === exampleId);
     if (!example) return;
     setVariableCount(example.variableCount);
@@ -379,6 +463,7 @@ export function SolverPage() {
   };
 
   const handleFileImport = (e) => {
+    invalidateFormulationRequest();
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -526,6 +611,16 @@ export function SolverPage() {
           </button>
         </div>
       </div>
+
+      <NaturalLanguageInput
+        loading={formulationLoading}
+        response={formulationResponse}
+        error={formulationError}
+        onSubmit={handleFormulate}
+        onTextChange={() => {
+          if (formulationLoading) invalidateFormulationRequest();
+        }}
+      />
 
       {notice && (
         <div className="alert alert-info">
