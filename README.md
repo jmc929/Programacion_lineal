@@ -25,6 +25,11 @@ La formulación automática usa la API de Google Gemini desde el backend. La IA 
 - Docker Desktop o Docker Engine con Docker Compose.
 - Para desarrollo local: Python 3.11 o superior, Node.js 20 o superior y npm.
 
+## Aplicación desplegada
+
+- Aplicación: (https://simplexflow.onrender.com/)
+- Documentación de la API: (https://simplexflow.onrender.com/docs)
+
 ## Configuración y variables de entorno
 
 Las variables se leen exclusivamente en el backend. Los valores predeterminados reales son:
